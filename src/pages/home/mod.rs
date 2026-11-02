@@ -210,16 +210,16 @@ impl Page for HomePage {
                     KeyCode::Left => self.move_cursor_left(),
                     KeyCode::Right => self.move_cursor_right(),
                     KeyCode::Enter => {
-                        let write_data = self.state.input.value.clone();
+                        let input = self.state.input.value.clone();
                         self.state.input.value.clear();
                         self.reset_cursor();
 
                         if let Some(characteristic) = self.state.get_indexed_characteristic() {
-                            match characteristic.serialize_write(write_data) {
-                                Ok(data) => {
+                            match characteristic.serialize_write(input) {
+                                Ok(write_data) => {
                                     let peripheral = self.state.get_indexed_peripheral();
                                     self.peripherals_client
-                                        .write(peripheral.clone(), characteristic.id(), &data)
+                                        .write(peripheral.clone(), characteristic.id(), &write_data)
                                         .await?;
                                 }
                                 Err(err) => self.view = View::Error(err),

@@ -2,7 +2,7 @@ use crossbeam::channel::{self, bounded};
 use futures::FutureExt;
 use futures_util::StreamExt;
 use iot_sdk::{Peripheral, PlatformPeripheral, Uuid, ValueNotification, central::Central};
-use services::{NotificationHandler, ReadHandler, WriteHandler};
+use services::{NotificationHandler, ReadHandler};
 use std::{fmt::Debug, pin::Pin};
 use tokio::{
     select,
@@ -171,13 +171,11 @@ impl Peripherals {
 
             for characteristic in peripheral.characteristics().into_iter() {
                 let read_handler = ReadHandler::new(characteristic.uuid);
-                let write_handler = WriteHandler::new(characteristic.uuid);
                 let notification_handler = NotificationHandler::new(characteristic.uuid);
 
                 let known_characteristic = KnownCharacteristic::new(
                     characteristic.clone(),
                     read_handler,
-                    write_handler,
                     notification_handler,
                 );
                 known_characteristics.push(known_characteristic);

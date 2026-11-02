@@ -1,9 +1,8 @@
 use iot_sdk::{CharPropFlags, Characteristic, Uuid};
 use services::{
-    NotificationHandler, NotificationResponse, ReadHandler, ReadResponse, WriteHandler,
-    WriteResponse,
+    NotificationHandler, NotificationResponse, ReadHandler, ReadResponse,
     health::{HEALTH_PING_CHAR_UUID, HEALTH_STATUS_CHAR_UUID},
-    storage::STORAGE_DATA_CHAR_UUID,
+    storage::{STORAGE_DATA_CHAR_UUID, UpdateStorageData},
     trouble_host::types::gatt_traits::AsGatt,
 };
 
@@ -12,7 +11,6 @@ pub struct KnownCharacteristic {
     display_name: String,
     characteristic: Characteristic,
     read_handler: ReadHandler,
-    write_handler: WriteHandler,
     notification_handler: NotificationHandler,
 }
 
@@ -20,7 +18,6 @@ impl KnownCharacteristic {
     pub fn new(
         characteristic: Characteristic,
         read_handler: ReadHandler,
-        write_handler: WriteHandler,
         notification_handler: NotificationHandler,
     ) -> Self {
         let display_name = if characteristic.uuid == HEALTH_STATUS_CHAR_UUID {
@@ -37,7 +34,6 @@ impl KnownCharacteristic {
             display_name,
             characteristic,
             read_handler,
-            write_handler,
             notification_handler,
         }
     }
@@ -72,33 +68,13 @@ impl KnownCharacteristic {
     }
 
     pub fn serialize_write(&self, data: String) -> Result<Vec<u8>, String> {
-        let data = data.as_bytes();
+        let write_action: WriteAction = data.try_into()?;
 
-        use serde::{Serialize, Deserialize};
-        use postcard::{from_bytes, to_vec};
-        
-        #[derive(Serialize, Deserialize, Debug, Eq, PartialEq)]
-        struct RefStruct<'a> {
-            bytes: &'a [u8],
-            str_s: &'a str,
-        }
-
-        let message = "hElLo";
-        let bytes = [0x01, 0x10, 0x02, 0x20];
-        let foo = RefStruct {
-            bytes: &bytes,
-            str_s: message,
-        };
-
-        let output: Vec<u8> = to_vec::<_, 128>(&foo).unwrap().into_iter().collect();
-
-        match self
-            .write_handler
-            .serialize(data)
-            .map_err(|_| String::from("WriteError"))?
-        {
-            WriteResponse::Other => Ok(data.to_vec()),
-            WriteResponse::Data(data) => Ok(data.as_gatt().to_vec()),
+        match write_action {
+            WriteAction::UpdateStorageData(value) => {
+                let update_storage_data_payload = UpdateStorageData { value };
+                Ok(update_storage_data_payload.as_gatt().to_vec())
+            }
         }
     }
 
@@ -113,5 +89,19 @@ impl KnownCharacteristic {
             }
             NotificationResponse::Ping(pong) => Ok(format!("{}", pong)),
         }
+    }
+}
+
+enum WriteAction {
+    UpdateStorageData(u8),
+}
+
+impl TryFrom<String> for WriteAction {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let value = value.parse::<u8>().map_err(|err| err.to_string())?;
+
+        Ok(Self::UpdateStorageData(value))
     }
 }
