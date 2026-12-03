@@ -3,6 +3,7 @@ use services::{
     NotificationHandler, NotificationResponse, ReadHandler, ReadResponse,
     health::{HEALTH_PING_CHAR_UUID, HEALTH_STATUS_CHAR_UUID},
     storage::{STORAGE_DATA_CHAR_UUID, UpdateStorageData},
+    central::{CENTRAL_STATUS_CHAR_UUID, CENTRAL_ADDRESS_CHAR_UUID},
     trouble_host::types::gatt_traits::AsGatt,
 };
 
@@ -26,6 +27,10 @@ impl KnownCharacteristic {
             String::from("Ping")
         } else if characteristic.uuid == STORAGE_DATA_CHAR_UUID {
             String::from("Data")
+        } else if characteristic.uuid == CENTRAL_STATUS_CHAR_UUID {
+            String::from("CentralStatus")
+        } else if characteristic.uuid == CENTRAL_ADDRESS_CHAR_UUID {
+            String::from("CentralAddress")
         } else {
             String::from("")
         };
@@ -63,6 +68,7 @@ impl KnownCharacteristic {
         {
             ReadResponse::Other => String::from_utf8(data.to_vec()).map_err(|e| e.to_string()),
             ReadResponse::Status(status) => Ok(format!("{}", status)),
+            ReadResponse::CentralStatus(status) => Ok(format!("{}", status)),
             ReadResponse::Data(data) => Ok(format!("{}", data)),
         }
     }
